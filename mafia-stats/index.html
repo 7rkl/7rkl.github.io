@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Mafia — Game Stats</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0d0d; --card: #1a1a1a; --line: #2a2a2a;
+      --text: #e8e8e8; --muted: #9a9a9a; --gold: #ffd700; --bar: #d4b106;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      padding: 32px 16px 60px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 28px; }
+    header h1 { font-size: 1.9rem; color: var(--gold); }
+    header p { color: var(--muted); font-size: 0.85rem; }
+
+    /* PIN gate */
+    #gate { max-width: 300px; margin: 12vh auto 0; text-align: center; }
+    #gate h1 { color: var(--gold); font-size: 1.5rem; margin-bottom: 6px; }
+    #gate p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    #pin {
+      width: 200px; height: 64px; font-size: 2rem; text-align: center; letter-spacing: 0.6em;
+      padding-left: 0.6em; background: var(--card); color: var(--text);
+      border: 1px solid var(--line); border-radius: 12px; outline: none;
+    }
+    #pin:focus { border-color: var(--gold); }
+    #pinError { color: #ff6b6b; margin-top: 14px; min-height: 1.4em; font-size: 0.9rem; }
+    .shake { animation: shake .3s; }
+    @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+    #app { display: none; }
+    section {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 12px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    h2 { font-size: 1rem; color: var(--text); margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.8rem; margin-bottom: 14px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .tile .label { color: var(--muted); font-size: 0.8rem; }
+    .tile .value { font-size: 1.9rem; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .tile .note { color: var(--muted); font-size: 0.75rem; }
+
+    /* horizontal bars */
+    .hbar { display: grid; grid-template-columns: 150px 1fr 110px; align-items: center; gap: 10px; margin: 8px 0; font-size: 0.9rem; }
+    .hbar .track { height: 14px; }
+    .hbar .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .hbar .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+    .hbar .num span { color: var(--muted); font-size: 0.8rem; }
+
+    /* monthly column chart */
+    .chart { position: relative; height: 220px; display: flex; align-items: flex-end; gap: 2px;
+             border-bottom: 1px solid #444; padding-top: 10px; }
+    .col { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+    .col .bar { width: 100%; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 1px; }
+    .col:hover .bar { background: var(--gold); }
+    .xlabels { display: flex; gap: 2px; margin-top: 6px; }
+    .xlabels div { flex: 1; text-align: center; color: var(--muted); font-size: 0.7rem; }
+    #tip { position: fixed; pointer-events: none; background: #000; border: 1px solid #444;
+           border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; display: none; z-index: 10; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 12px; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    details summary { color: var(--muted); font-size: 0.8rem; cursor: pointer; margin-top: 10px; }
+
+    .status { text-align: center; color: var(--muted); padding: 40px 0; }
+    .err { color: #ff6b6b; }
+    button.refresh { background: none; border: 1px solid var(--line); color: var(--muted);
+                     border-radius: 8px; padding: 4px 12px; cursor: pointer; margin-top: 8px; }
+    button.refresh:hover { color: var(--gold); border-color: var(--gold); }
+    @media (max-width: 560px) { .hbar { grid-template-columns: 110px 1fr 90px; font-size: 0.8rem; } }
+  </style>
+</head>
+<body>
+
+  <!-- PIN gate. Note: this is a client-side lock on a static site, not real security. -->
+  <div id="gate">
+    <h1>Mafia Stats</h1>
+    <p>Enter the 4-digit PIN</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4-digit PIN" />
+    <div id="pinError"></div>
+  </div>
+
+  <div id="app" class="container">
+    <header>
+      <h1>Mafia — Game Stats</h1>
+      <p id="updated">Loading…</p>
+      <button class="refresh" id="refresh">Refresh</button>
+    </header>
+    <div id="content"><div class="status">Counting games…</div></div>
+  </div>
+  <div id="tip"></div>
+
+  <script type="module">
+    // ── PIN gate ────────────────────────────────────────────────────────────
+    // To change the PIN: run  printf '%s' "<SALT><NEWPIN>" | shasum -a 256  and paste the hash below.
+    const PIN_SALT = '6c35408800f730cc';
+    const PIN_HASH = '1ea66b47a5c9f242a4da29f96075382513aac99962af1e7095ef0a4d878f4927';
+    const SESSION_KEY = 'mafiaStatsUnlocked';
+
+    async function sha256(s) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    const pinEl = document.getElementById('pin');
+    pinEl.focus();
+    pinEl.addEventListener('input', () => {
+      pinEl.value = pinEl.value.replace(/\D/g, '').slice(0, 4);
+      if (pinEl.value.length === 4) checkPin();
+    });
+
+    async function checkPin() {
+      const pin = pinEl.value;
+      if (await sha256(PIN_SALT + pin) === PIN_HASH) {
+        sessionStorage.setItem(SESSION_KEY, PIN_HASH);
+        unlock();
+      } else {
+        document.getElementById('pinError').textContent = 'Wrong PIN';
+        pinEl.classList.remove('shake'); void pinEl.offsetWidth; pinEl.classList.add('shake');
+        pinEl.value = ''; pinEl.focus();
+      }
+    }
+
+    function unlock() {
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadStats();
+    }
+    if (sessionStorage.getItem(SESSION_KEY) === PIN_HASH) unlock();
+
+    // ── Firestore ───────────────────────────────────────────────────────────
+    const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+    let fb = null;
+    async function initFirebase() {
+      if (fb) return fb;
+      const [{ initializeApp }, auth, fs] = await Promise.all([
+        import(SDK + 'firebase-app.js'),
+        import(SDK + 'firebase-auth.js'),
+        import(SDK + 'firebase-firestore.js'),
+      ]);
+      const app = initializeApp({
+        apiKey: 'AIzaSyCyMVG1XAK-NrQf4hAnqUdVXzUY2yBHsNs',
+        authDomain: 'mafia-c3837.firebaseapp.com',
+        projectId: 'mafia-c3837',
+        appId: '1:91503572404:web:32b77c4c5750b70be1eee1',
+      });
+      const a = auth.getAuth(app);
+      if (!a.currentUser) await auth.signInAnonymously(a);
+      fb = { db: fs.getFirestore(app), ...fs };
+      return fb;
+    }
+
+    const PHASES = [
+      ['lobby', 'Lobby (never started)'],
+      ['roles_assigned', 'Roles assigned'],
+      ['night_mafia', 'Night — mafia'],
+      ['night_detective', 'Night — detective'],
+      ['night_doctor', 'Night — doctor'],
+      ['day_reveal', 'Day — reveal'],
+      ['day_discussion', 'Day — discussion'],
+      ['game_over', 'Finished'],
+    ];
+    const WINNERS = [['town', 'Town'], ['mafia', 'Mafia'], ['joker', 'Joker']];
+
+    async function loadStats() {
+      const content = document.getElementById('content');
+      content.innerHTML = '<div class="status">Counting games…</div>';
+      try {
+        const { db, collection, collectionGroup, query, where, getCountFromServer, Timestamp } = await initFirebase();
+        const games = collection(db, 'games');
+        const count = async q => (await getCountFromServer(q)).data().count;
+
+        // last 12 months
+        const now = new Date();
+        const months = [];
+        for (let i = 11; i >= 0; i--) {
+          const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+          months.push({ start, end });
+        }
+        const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const weekAgo = new Date(now - 7 * 864e5);
+        const range = (s, e) => query(games, where('createdAt', '>=', Timestamp.fromDate(s)), where('createdAt', '<', Timestamp.fromDate(e)));
+        const since = s => query(games, where('createdAt', '>=', Timestamp.fromDate(s)));
+
+        const [total, players, replays, today, week, phaseCounts, winnerCounts, monthCounts] = await Promise.all([
+          count(games),
+          count(collectionGroup(db, 'players')),
+          count(query(games, where('nextGameCode', '!=', null))),
+          count(since(dayStart)),
+          count(since(weekAgo)),
+          Promise.all(PHASES.map(([p]) => count(query(games, where('phase', '==', p))))),
+          Promise.all(WINNERS.map(([w]) => count(query(games, where('winner', '==', w))))),
+          Promise.all(months.map(m => count(range(m.start, m.end)))),
+        ]);
+
+        render({ total, players, replays, today, week, phaseCounts, winnerCounts, months, monthCounts });
+        document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleString();
+      } catch (e) {
+        console.error(e);
+        content.innerHTML = `<div class="status err">Couldn't load stats: ${esc(e.message || String(e))}</div>`;
+      }
+    }
+
+    const fmt = n => n.toLocaleString();
+    const pct = (n, d) => d ? (100 * n / d).toFixed(1) + '%' : '—';
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    function hbars(rows, denom) {
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      return rows.map(([label, n]) => `
+        <div class="hbar">
+          <div>${esc(label)}</div>
+          <div class="track"><div class="fill" style="width:${(100 * n / max).toFixed(2)}%"></div></div>
+          <div class="num">${fmt(n)} <span>${pct(n, denom)}</span></div>
+        </div>`).join('');
+    }
+
+    function render(s) {
+      const byPhase = Object.fromEntries(PHASES.map(([p], i) => [p, s.phaseCounts[i]]));
+      const finished = byPhase.game_over;
+      const lobby = byPhase.lobby;
+      const started = s.total - lobby;
+      const unfinished = started - finished;
+      const winTotal = s.winnerCounts.reduce((a, b) => a + b, 0);
+      const midGame = PHASES.filter(([p]) => p !== 'lobby' && p !== 'game_over').map(([p, l]) => [l, byPhase[p]]);
+      const mlabel = d => d.toLocaleString(undefined, { month: 'short' }) + (d.getMonth() === 0 ? ' ' + String(d.getFullYear()).slice(2) : '');
+      const mmax = Math.max(1, ...s.monthCounts);
+
+      document.getElementById('content').innerHTML = `
+        <div class="tiles">
+          <div class="tile"><div class="label">Games created</div><div class="value">${fmt(s.total)}</div><div class="note">all time</div></div>
+          <div class="tile"><div class="label">Finished</div><div class="value">${fmt(finished)}</div><div class="note">${pct(finished, started)} of started games</div></div>
+          <div class="tile"><div class="label">Unfinished</div><div class="value">${fmt(unfinished)}</div><div class="note">started, never reached game over</div></div>
+          <div class="tile"><div class="label">Never started</div><div class="value">${fmt(lobby)}</div><div class="note">stayed in the lobby</div></div>
+          <div class="tile"><div class="label">Player joins</div><div class="value">${fmt(s.players)}</div><div class="note">≈ ${(s.players / Math.max(1, s.total)).toFixed(1)} per game</div></div>
+          <div class="tile"><div class="label">Replays</div><div class="value">${fmt(s.replays)}</div><div class="note">games followed by “play again”</div></div>
+          <div class="tile"><div class="label">Last 7 days</div><div class="value">${fmt(s.week)}</div><div class="note">games created</div></div>
+          <div class="tile"><div class="label">Today</div><div class="value">${fmt(s.today)}</div><div class="note">games created</div></div>
+        </div>
+
+        <section>
+          <h2>Games created per month</h2>
+          <div class="sub">Last 12 months · all games, including ones that never started</div>
+          <div class="chart" id="mchart">
+            ${s.monthCounts.map((n, i) => `<div class="col" data-tip="${esc(s.months[i].start.toLocaleString(undefined, { month: 'long', year: 'numeric' }))}: ${fmt(n)} games"><div class="bar" style="height:${(100 * n / mmax).toFixed(2)}%"></div></div>`).join('')}
+          </div>
+          <div class="xlabels">${s.months.map(m => `<div>${mlabel(m.start)}</div>`).join('')}</div>
+          <details><summary>Show as table</summary>
+            <table><tr><th>Month</th><th class="n">Games</th></tr>
+            ${s.months.map((m, i) => `<tr><td>${m.start.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</td><td class="n">${fmt(s.monthCounts[i])}</td></tr>`).join('')}
+            </table>
+          </details>
+        </section>
+
+        <section>
+          <h2>Where games ended up</h2>
+          <div class="sub">Share of all ${fmt(s.total)} games</div>
+          ${hbars([['Never started', lobby], ['Unfinished', unfinished], ['Finished', finished]], s.total)}
+        </section>
+
+        <section>
+          <h2>Who won</h2>
+          <div class="sub">Share of ${fmt(winTotal)} games with a recorded winner</div>
+          ${hbars(WINNERS.map(([w, l], i) => [l, s.winnerCounts[i]]), winTotal)}
+        </section>
+
+        <section>
+          <h2>Where unfinished games stopped</h2>
+          <div class="sub">Last phase reached · share of ${fmt(unfinished)} unfinished games</div>
+          ${hbars(midGame, unfinished)}
+        </section>
+      `;
+
+      const tip = document.getElementById('tip');
+      document.querySelectorAll('#mchart .col').forEach(c => {
+        c.addEventListener('mousemove', e => {
+          tip.textContent = c.dataset.tip; tip.style.display = 'block';
+          tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 30) + 'px';
+        });
+        c.addEventListener('mouseleave', () => tip.style.display = 'none');
+      });
+    }
+
+    document.getElementById('refresh').addEventListener('click', loadStats);
+  </script>
+</body>
+</html>
