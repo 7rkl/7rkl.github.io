@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Contract Signing · December Boyfriend 📝</title>
+  <meta name="theme-color" content="#14183a" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&family=Courier+Prime:wght@700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --night: #14183a;
+      --night-2: #232a5c;
+      --paper: #fffaf0;
+      --ink: #26213a;
+      --muted: #7d7690;
+      --red: #e0384f;
+      --red-deep: #b4213a;
+      --gold: #f2b84b;
+      --mint: #2f9e7a;
+      --line: rgba(38, 33, 58, 0.12);
+    }
+
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(242,184,75,0.18) 0%, transparent 45%),
+        radial-gradient(ellipse at 90% 30%, rgba(224,56,79,0.18) 0%, transparent 50%),
+        linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+      background-attachment: fixed;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Snow ── */
+    .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .flake {
+      position: absolute; top: -40px; color: #fff; opacity: 0.8;
+      animation: fall linear infinite;
+      text-shadow: 0 0 6px rgba(255,255,255,0.6);
+    }
+    @keyframes fall {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      50%  { transform: translate(30px, 55vh) rotate(180deg); }
+      100% { transform: translate(-10px, 110vh) rotate(360deg); }
+    }
+
+    /* ── Dunes at the bottom (it's Riyadh after all) ── */
+    .dunes {
+      position: fixed; left: 0; right: 0; bottom: 0; height: 120px;
+      pointer-events: none; z-index: 0; opacity: 0.55;
+    }
+
+    .wrapper {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 500px;
+      padding: 28px 18px 60px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; color: #fff; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #ffe7b8;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      padding: 6px 14px; border-radius: 100px; margin-bottom: 16px;
+    }
+    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #5ef2a8; box-shadow: 0 0 8px #5ef2a8; animation: blink 1.4s infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+
+    .header h1 {
+      font-family: 'Fraunces', serif; font-weight: 800;
+      font-size: clamp(2rem, 8vw, 2.7rem); line-height: 1.08; letter-spacing: -0.01em;
+      margin-bottom: 12px;
+    }
+    .header h1 em { font-style: italic; font-weight: 500; color: var(--gold); }
+    .header p { color: rgba(255,255,255,0.72); font-size: 0.95rem; line-height: 1.6; }
+
+    /* ── Application status tracker ── */
+    .tracker {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px; padding: 16px 16px 14px;
+      color: #fff;
+    }
+    .tracker-title { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 12px; font-weight: 700; }
+    .steps { display: flex; flex-direction: column; gap: 9px; }
+    .step { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+    .step .ic {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 0.75rem; font-weight: 700;
+      background: var(--mint); color: #fff;
+    }
+    .step.done span.t { color: rgba(255,255,255,0.85); }
+    .step.done span.t s { color: rgba(255,255,255,0.4); }
+    .step.now .ic { background: var(--gold); color: var(--night); animation: pulse 1.6s infinite; }
+    .step.now span.t { color: #ffe7b8; font-weight: 700; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(242,184,75,0.6); } 50% { box-shadow: 0 0 0 7px rgba(242,184,75,0); } }
+
+    /* ── Contract paper ── */
+    .contract {
+      position: relative;
+      background: var(--paper);
+      border-radius: 6px;
+      padding: 26px 22px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.05);
+      transform: rotate(-0.6deg);
+      background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(80,110,200,0.07) 31px 32px);
+    }
+    .contract::before { /* tape */
+      content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(2deg);
+      width: 110px; height: 26px; background: rgba(242,184,75,0.55); border-radius: 2px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+
+    .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+    .doc-head h2 { font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.25rem; line-height: 1.15; }
+    .doc-head small { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; font-weight: 700; }
+    .ref { font-family: 'Courier Prime', monospace; font-size: 0.72rem; color: var(--red-deep); background: rgba(224,56,79,0.08); padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+
+    .terms { list-style: none; display: grid; gap: 7px; margin-bottom: 18px; }
+    .terms li { display: grid; grid-template-columns: 112px 1fr; gap: 8px; font-size: 0.86rem; line-height: 1.45; }
+    .terms li b { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+
+    .section-label {
+      font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.05rem;
+      margin: 4px 0 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+    .field input, .field textarea {
+      -webkit-appearance: none; appearance: none;
+      width: 100%;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem; font-family: 'DM Sans', sans-serif;
+      color: var(--ink); background: #fff;
+      box-shadow: 3px 3px 0 var(--ink);
+      outline: none;
+      transition: transform 0.12s, box-shadow 0.12s;
+      min-height: 50px;
+    }
+    .field textarea { resize: none; min-height: 70px; font-size: 0.95rem; }
+    .field input:focus, .field textarea:focus { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 var(--red); }
+
+    .hint { font-size: 0.8rem; color: var(--muted); min-height: 1.2em; font-style: italic; transition: color 0.2s; }
+    .hint.hot { color: var(--red-deep); }
+
+
+    /* ── Signature ── */
+    .sign-row { display: flex; align-items: flex-end; gap: 12px; margin: 18px 0 18px; }
+    .sign-box { flex: 1; }
+    .sign-line {
+      font-family: 'Caveat', cursive; font-size: 2rem; color: #2340a8;
+      border-bottom: 1.5px dashed var(--ink); min-height: 46px; line-height: 46px;
+      padding-left: 4px; white-space: nowrap; overflow: hidden;
+    }
+    .sign-line .cursor { display: inline-block; width: 2px; height: 26px; background: #2340a8; vertical-align: middle; animation: blink 1s infinite; }
+    .sign-cap { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 5px; font-weight: 700; }
+
+    /* ── Button ── */
+    .sign-btn {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; padding: 16px;
+      font-family: 'DM Sans', sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em;
+      color: #fff; background: var(--red);
+      border: 2px solid var(--ink); border-radius: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+    }
+    .sign-btn:hover { background: var(--red-deep); }
+    .sign-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+    .sign-btn:disabled { opacity: 0.7; cursor: wait; }
+
+    .fine {
+      margin-top: 14px; font-size: 0.66rem; color: var(--muted); line-height: 1.5;
+    }
+
+    /* ── HIRED stamp ── */
+    .stamp {
+      position: absolute; top: 38%; left: 50%;
+      font-family: 'Courier Prime', monospace; font-weight: 700;
+      font-size: 3.1rem; letter-spacing: 0.08em; color: var(--red);
+      border: 6px double var(--red); border-radius: 12px; padding: 4px 18px;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(3);
+      opacity: 0; pointer-events: none; z-index: 5;
+      mix-blend-mode: multiply;
+      white-space: nowrap;
+    }
+    .stamp.slam { animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
+    @keyframes slam {
+      0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(3); }
+      60%  { opacity: 0.92; transform: translate(-50%, -50%) rotate(-14deg) scale(0.92); }
+      100% { opacity: 0.88; transform: translate(-50%, -50%) rotate(-14deg) scale(1); }
+    }
+    .contract.shake { animation: thud 0.35s; }
+    @keyframes thud { 0%,100% { transform: rotate(-0.6deg); } 30% { transform: rotate(-0.6deg) translateY(4px) scale(0.99); } }
+
+    /* ── Success ── */
+    .success {
+      display: none; text-align: center; color: #fff;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 18px; padding: 26px 20px;
+      flex-direction: column; align-items: center; gap: 12px;
+    }
+    .success.show { display: flex; animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .success .big { font-size: 3.4rem; animation: bob 2s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-6px) rotate(6deg); } }
+    .success h2 { font-family: 'Fraunces', serif; font-weight: 800; font-size: 1.6rem; }
+    .success p { color: rgba(255,255,255,0.75); font-size: 0.92rem; line-height: 1.6; }
+    .summary {
+      width: 100%; text-align: left; background: var(--paper); color: var(--ink);
+      border-radius: 10px; padding: 14px 16px; font-size: 0.92rem; line-height: 1.8;
+      border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--gold);
+    }
+    .summary b { color: var(--red-deep); }
+    .status { font-size: 0.78rem; color: rgba(255,255,255,0.6); }
+    .status.err { color: #ffb4b4; }
+
+    .footer { position: relative; z-index: 1; text-align: center; color: rgba(255,255,255,0.45); font-size: 0.75rem; padding: 0 20px 28px; }
+
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 999; display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flake, .badge .dot, .step.now .ic, .success .big { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="snow" id="snow"></div>
+
+  <svg class="dunes" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 80 Q 60 40 130 70 T 260 60 T 400 75 V120 H0Z" fill="#2c2550"/>
+    <path d="M0 100 Q 80 70 170 95 T 330 85 T 400 95 V120 H0Z" fill="#3a2f5e"/>
+  </svg>
+
+  <canvas id="confetti"></canvas>
+
+  <div class="wrapper">
+
+    <header class="header">
+      <div class="badge"><span class="dot"></span> Offer stage · Riyadh office</div>
+      <h1>Congrats Roro,<br>you're <em>hiring</em>. 🎄</h1>
+      <p>The CV was reviewed. The interview went great (obviously).<br>All that's left is one tiny thing: <b>when do we sign?</b></p>
+    </header>
+
+    <section class="tracker" aria-label="Application status">
+      <div class="tracker-title">Application status</div>
+      <div class="steps">
+        <div class="step done"><span class="ic">✓</span><span class="t">Job posted: <i>December Boyfriend wanted</i></span></div>
+        <div class="step done"><span class="ic">✓</span><span class="t">Applied + CV sent <s>(spell-checked twice)</s></span></div>
+        <div class="step done"><span class="ic">✓</span><span class="t">“Come to Riyadh to sign?” → <b>yes</b> 😌</span></div>
+        <div class="step now"><span class="ic">!</span><span class="t">Pick the signing date ← you are here</span></div>
+      </div>
+    </section>
+
+    <section class="contract" id="contract">
+      <div class="stamp" id="stamp">HIRED</div>
+
+      <div class="doc-head">
+        <div>
+          <h2>Employment Contract</h2>
+          <small>Seasonal position · Dec 2026</small>
+        </div>
+        <span class="ref">REF: RORO-1225</span>
+      </div>
+
+      <ul class="terms">
+        <li><b>Position</b><span>December Boyfriend (full-time, very dedicated)</span></li>
+        <li><b>Employer</b><span>Roro 👑</span></li>
+        <li><b>Location</b><span>Riyadh — on-site, no remote work accepted</span></li>
+        <li><b>Duties</b><span>Compliments, hot drinks, holding the bags, laughing at your jokes (even the mid ones)</span></li>
+        <li><b>Salary</b><span>Paid in smiles. Bonus in hugs. Negotiable.</span></li>
+        <li><b>Probation</b><span>31 days. Applicant is confident.</span></li>
+      </ul>
+
+      <div class="section-label">Signing appointment</div>
+
+      <div class="field">
+        <label for="dateInput">Date</label>
+        <input type="date" id="dateInput" />
+        <div class="hint" id="dateHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="timeInput">Time</label>
+        <input type="time" id="timeInput" />
+        <div class="hint" id="timeHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="noteInput">Notes for the new hire <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+        <textarea id="noteInput" maxlength="300" placeholder="Dress code, place, demands, flower color…"></textarea>
+      </div>
+
+      <div class="sign-row">
+        <div class="sign-box">
+          <div class="sign-line" id="signLine"><span class="cursor"></span></div>
+          <div class="sign-cap">Employer signature</div>
+        </div>
+      </div>
+
+      <button class="sign-btn" id="signBtn" type="button">Sign &amp; Hire Him ✍️</button>
+
+      <p class="fine">
+        *By signing, the Employer agrees that the Employee may show up slightly early, overdressed, and nervous.
+        Contract auto-renews unless the Employer says otherwise. No refunds. No returns. Very good condition.
+      </p>
+    </section>
+
+    <section class="success" id="success" aria-live="polite">
+      <div class="big">🤝</div>
+      <h2>Contract signed!</h2>
+      <p>HR (him) has been notified.<br>The new hire is already ironing his shirt.</p>
+      <div class="summary" id="summary"></div>
+      <div class="status" id="sendStatus">Sending to HR…</div>
+    </section>
+
+  </div>
+
+  <div class="footer">Made with ❤️ and a suspicious amount of effort · Riyadh, December</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    // ── EmailJS config (same as Ghala-shipment) ──
+    const EMAILJS_PUBLIC_KEY  = 'kKESzSlDuZqiSyqZf';
+    const EMAILJS_SERVICE_ID  = 'service_hmgjvbe';
+    const EMAILJS_TEMPLATE_ID = 'template_wb753db';
+    if (window.emailjs) emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+    const $ = id => document.getElementById(id);
+    const dateInput = $('dateInput'), timeInput = $('timeInput');
+
+    function ymd(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // ── Defaults ──
+    (function () {
+      const today = new Date();
+      const def = new Date(); def.setDate(today.getDate() + 2);
+      dateInput.min = ymd(today);
+      dateInput.value = ymd(def);
+      timeInput.value = '19:00';
+      updateDateHint(); updateTimeHint();
+    })();
+
+    // ── Funny reactions to the date ──
+    function updateDateHint() {
+      const h = $('dateHint');
+      h.classList.remove('hot');
+      if (!dateInput.value) { h.textContent = ''; return; }
+      const d = new Date(dateInput.value + 'T12:00');
+      const today = new Date(); today.setHours(12, 0, 0, 0);
+      const days = Math.round((d - today) / 86400000);
+      const m = d.getMonth(), day = d.getDate(), dow = d.getDay();
+
+      let msg;
+      if (days < 0)            msg = 'Time travel is not in the job description 😅';
+      else if (days === 0)     { msg = 'TODAY?! Applicant is sprinting to the airport ✈️💨'; h.classList.add('hot'); }
+      else if (days === 1)     { msg = 'Tomorrow. Bold. Respect. 🫡'; h.classList.add('hot'); }
+      else if (m === 11 && day === 31) msg = 'New Year’s Eve signing. Fireworks included 🎆';
+      else if (m === 11 && day >= 24 && day <= 26) msg = 'Festive signing season 🎄 very on-theme';
+      else if (m !== 11 || d.getFullYear() !== 2026) msg = 'Wait… that’s after December. Contract extension? 👀 HR approves.';
+      else if (dow === 4 || dow === 5) msg = 'Weekend signing — HR loves a long meeting 😌';
+      else if (days >= 10)     msg = `${days} days? The applicant will survive. Barely. 🥲`;
+      else                     msg = `${days} days of the applicant practicing his handshake 🤝`;
+      h.textContent = msg;
+    }
+
+    function updateTimeHint() {
+      const h = $('timeHint');
+      if (!timeInput.value) { h.textContent = ''; return; }
+      const hr = parseInt(timeInput.value.split(':')[0], 10);
+      let msg;
+      if (hr < 6)       msg = 'That’s a 3 AM meeting energy… iconic, but are you sure? 🦉';
+      else if (hr < 11) msg = 'Morning person! Coffee is on the new hire ☕';
+      else if (hr < 15) msg = 'Lunch meeting. Very corporate. Very cute. 🥗';
+      else if (hr < 18) msg = 'Afternoon tea & paperwork 🍰';
+      else if (hr < 22) msg = 'Evening signing — Riyadh winter nights hit different 🌙';
+      else              msg = 'Late night signing… the contract has fine print 😏';
+      h.textContent = msg;
+    }
+
+
+    dateInput.addEventListener('change', updateDateHint);
+    dateInput.addEventListener('input', updateDateHint);
+    timeInput.addEventListener('change', updateTimeHint);
+    timeInput.addEventListener('input', updateTimeHint);
+
+    // ── Snow ──
+    (function () {
+      const box = $('snow');
+      const glyphs = ['❄', '❅', '✦', '·', '❄', '✨'];
+      const n = window.innerWidth < 600 ? 26 : 40;
+      for (let i = 0; i < n; i++) {
+        const f = document.createElement('div');
+        f.className = 'flake';
+        f.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        f.style.left = Math.random() * 100 + 'vw';
+        f.style.fontSize = (0.5 + Math.random() * 1.1) + 'rem';
+        f.style.opacity = 0.3 + Math.random() * 0.6;
+        f.style.animationDuration = (9 + Math.random() * 14) + 's';
+        f.style.animationDelay = (-Math.random() * 20) + 's';
+        box.appendChild(f);
+      }
+    })();
+
+    // ── Sign & submit ──
+    let sent = false;
+    $('signBtn').addEventListener('click', async () => {
+      if (sent) return;
+      const dateVal = dateInput.value, timeVal = timeInput.value;
+      if (!dateVal || !timeVal) { nudge($('contract')); return; }
+      if (dateVal < dateInput.min) { nudge($('contract')); return; }
+      sent = true;
+      $('signBtn').disabled = true;
+
+      const dateObj = new Date(`${dateVal}T${timeVal}`);
+      const dateStr = dateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      const timeStr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const note = $('noteInput').value.trim();
+
+      await typeSignature('Roro');
+      slamStamp();
+
+      setTimeout(() => {
+        $('summary').innerHTML =
+          `📅 <b>${dateStr}</b><br>🕰️ <b>${timeStr}</b><br>📍 Riyadh` +
+          (note ? `<br>📝 <span id="noteOut"></span>` : '');
+        if (note) $('noteOut').textContent = note;
+        $('success').classList.add('show');
+        $('success').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        launchConfetti();
+      }, 900);
+
+      try {
+        if (!window.emailjs) throw new Error('EmailJS not loaded');
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          delivery_date: `🎄 RORO date · ${dateStr}`,
+          delivery_time: timeStr + (note ? ` · Note: ${note}` : ''),
+          page: 'roro',
+          note: note,
+        });
+        $('sendStatus').textContent = 'HR received it ✅ See you in Riyadh.';
+      } catch (e) {
+        $('sendStatus').textContent = 'HR’s inbox hiccuped 😬 — screenshot this and send it to him!';
+        $('sendStatus').classList.add('err');
+      }
+    });
+
+    function typeSignature(name) {
+      return new Promise(resolve => {
+        const line = $('signLine');
+        line.innerHTML = '';
+        let i = 0;
+        const t = setInterval(() => {
+          line.textContent = name.slice(0, ++i);
+          if (i >= name.length) { clearInterval(t); line.textContent = name + ' ♡'; setTimeout(resolve, 250); }
+        }, 140);
+      });
+    }
+
+    function slamStamp() {
+      $('stamp').classList.add('slam');
+      setTimeout(() => {
+        const c = $('contract');
+        c.classList.add('shake');
+        if (navigator.vibrate) navigator.vibrate(40);
+      }, 250);
+    }
+
+    function nudge(el) {
+      el.animate([
+        { transform: 'rotate(-0.6deg) translateX(0)' },
+        { transform: 'rotate(-0.6deg) translateX(-8px)' },
+        { transform: 'rotate(-0.6deg) translateX(8px)' },
+        { transform: 'rotate(-0.6deg) translateX(-5px)' },
+        { transform: 'rotate(-0.6deg) translateX(0)' },
+      ], { duration: 350, easing: 'ease-out' });
+    }
+
+    // ── Confetti (red, gold, green, white) ──
+    function launchConfetti() {
+      const canvas = $('confetti');
+      canvas.style.display = 'block';
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#e0384f', '#f2b84b', '#2f9e7a', '#ffffff', '#ffe7b8', '#b4213a'];
+      const pieces = Array.from({ length: 150 }, () => ({
+        x: Math.random() * canvas.width, y: -Math.random() * canvas.height,
+        r: 3 + Math.random() * 5, c: colors[Math.floor(Math.random() * colors.length)],
+        vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 4,
+        a: Math.random() * Math.PI * 2, s: -0.06 + Math.random() * 0.12,
+      }));
+      let alive = true, frame;
+      (function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore();
+          p.x += p.vx; p.y += p.vy; p.a += p.s;
+          if (p.y > canvas.height) { p.y = -10; p.x = Math.random() * canvas.width; }
+        });
+        if (alive) frame = requestAnimationFrame(draw);
+      })();
+      setTimeout(() => { alive = false; cancelAnimationFrame(frame); canvas.style.display = 'none'; }, 4500);
+    }
+  </script>
+</body>
+</html>
