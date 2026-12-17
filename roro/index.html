@@ -337,13 +337,34 @@
 
   <div class="footer">Made with ❤️ and a suspicious amount of effort · Riyadh, December</div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script>
     // ── EmailJS config (same as Ghala-shipment) ──
     const EMAILJS_PUBLIC_KEY  = 'kKESzSlDuZqiSyqZf';
     const EMAILJS_SERVICE_ID  = 'service_hmgjvbe';
     const EMAILJS_TEMPLATE_ID = 'template_wb753db';
-    if (window.emailjs) emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+    // Direct REST call: no CDN script that a phone's content blocker could stop.
+    async function sendEmail(params) {
+      let lastErr;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: EMAILJS_SERVICE_ID,
+              template_id: EMAILJS_TEMPLATE_ID,
+              user_id: EMAILJS_PUBLIC_KEY,
+              template_params: params,
+            }),
+          });
+          if (res.ok) return;
+          lastErr = new Error(`${res.status} ${await res.text()}`);
+        } catch (e) { lastErr = e; }
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      throw lastErr;
+    }
 
     const $ = id => document.getElementById(id);
     const dateInput = $('dateInput'), timeInput = $('timeInput');
@@ -452,8 +473,7 @@
       }, 900);
 
       try {
-        if (!window.emailjs) throw new Error('EmailJS not loaded');
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        await sendEmail({
           delivery_date: `🎄 RORO date · ${dateStr}`,
           delivery_time: timeStr + (note ? ` · Note: ${note}` : ''),
           page: 'roro',
@@ -461,7 +481,7 @@
         });
         $('sendStatus').textContent = 'HR received it ✅ See you in Riyadh.';
       } catch (e) {
-        $('sendStatus').textContent = 'HR’s inbox hiccuped 😬 — screenshot this and send it to him!';
+        $('sendStatus').textContent = `HR’s inbox hiccuped 😬 — screenshot this and send it to him! (${e && e.message || e})`;
         $('sendStatus').classList.add('err');
       }
     });
